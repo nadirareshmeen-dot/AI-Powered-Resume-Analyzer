@@ -1,0 +1,28 @@
+venv/
+__pycache__/
+*.pyc
+uploads/*
+!uploads/.gitkeep
+.env
+.streamlit/secrets.toml
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+venv/
+.venv/
+
+# Database
+*.db
+*.sqlite3
+
+# Uploaded resumes
+uploads/*
+!uploads/.gitkeep
+
+# Environment variables
+.env
+
+# VS Code
+.vscode/
