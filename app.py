@@ -24,6 +24,11 @@ from database.db import (
     clear_analysis_history
 )
 
+# Initialize visitor-specific analysis history
+if "analysis_history" not in st.session_state:
+    st.session_state.analysis_history = []
+
+
 # =================================
 # PAGE CONFIGURATION
 # =================================
@@ -130,30 +135,46 @@ if selected_page == "Home":
     st.divider()
     st.subheader("📊 Project Summary Dashboard")
 
-    summary = get_dashboard_summary()
+    # Use current visitor's session history
+    history = st.session_state.analysis_history
+
+    total_resumes = len(history)
+
+    if total_resumes > 0:
+        average_ats = sum(
+            record[2] for record in history
+        ) / total_resumes
+
+        average_similarity = sum(
+            record[3] for record in history
+        ) / total_resumes
+
+    else:
+        average_ats = 0
+        average_similarity = 0
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
         st.metric(
             "Total Resumes Analyzed",
-            summary["total_resumes"]
+            total_resumes
         )
 
     with col2:
         st.metric(
             "Average ATS Score",
-            f'{summary["average_ats"]}%'
+            f"{average_ats:.2f}%"
         )
 
     with col3:
         st.metric(
             "Average Job Match",
-            f'{summary["average_similarity"]}%'
+            f"{average_similarity:.2f}%"
         )
 
     st.divider()
-    
+
     st.subheader("What you can do")
     col1, col2 = st.columns(2)
 
@@ -173,14 +194,14 @@ if selected_page == "Home":
 
     st.markdown("### 📚 Analysis History")
     st.write(
-        "View saved analysis records, track ATS scores, and clear old records "
-        "when they are no longer needed."
+        "View your session's analysis records and track ATS scores."
     )
 
     show_message_card(
-    "Choose Resume Analysis from the sidebar to get started.",
-    "info"
-)
+        "Choose Resume Analysis from the sidebar to get started.",
+        "info"
+    )
+
 
 
 # =================================
@@ -456,20 +477,26 @@ if selected_page == "Resume Analysis":
                         # =================================
                         if not st.session_state.get("analysis_saved", False):
 
-                          save_analysis(
-                           resume_name=uploaded_file.name,
-                           ats_score=ats_results["ats_score"],
-                           similarity_score=ats_results["similarity_score"],
-                           matched_skills=matched,
-                           missing_skills=missing
-                          )
+                         from datetime import datetime
+
+                         record = (
+                            len(st.session_state.analysis_history) + 1,
+                            uploaded_file.name,
+                            ats_results["ats_score"],
+                            ats_results["similarity_score"],
+                            ", ".join(matched),
+                            ", ".join(missing),
+                           datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                        )
+
+                        st.session_state.analysis_history.append(record)
 
                         st.session_state.analysis_saved = True
 
                         show_message_card(
-                         "Analysis results saved successfully!",
-                           "success"
-                        )
+                        "Analysis results saved successfully!",
+                        "success"
+                       )
                         
                         # =================================
                         # RESUME ANALYZER DASHBOARD
@@ -732,7 +759,7 @@ elif selected_page == "Analysis History":
         show_message_card("Are you sure you want to delete all analysis history?", "warning")
 
         if st.button("Yes, Delete All Records"):
-            clear_analysis_history()
+            st.session_state.analysis_history = []
             st.session_state.confirm_clear_history = False
             show_message_card("Analysis history cleared successfully!", "success")
             st.rerun()
@@ -741,7 +768,7 @@ elif selected_page == "Analysis History":
             st.session_state.confirm_clear_history = False
             st.rerun()
 
-    history = get_analysis_history()
+    history = st.session_state.analysis_history
 
     if history:
 
@@ -800,9 +827,12 @@ elif selected_page == "Analysis History":
 
 
     else:
-
-        show_message_card("Please upload your resume to get started.", "info")
-
+        
+        show_message_card(
+            "No analysis history available yet. Upload a resume and analyze it to see your records here.",
+            "info"
+         )
+       
 # =================================
 # ABOUT PROJECT PAGE
 # =================================
