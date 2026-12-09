@@ -279,6 +279,10 @@ if selected_page == "Resume Analysis":
                 )
 
                 if st.button("Analyze Job Match"):
+                    st.session_state.show_analysis = True
+                    st.session_state.analysis_saved = False
+
+                if st.session_state.get("show_analysis", False):
 
                     if job_description.strip():
 
@@ -380,18 +384,19 @@ if selected_page == "Resume Analysis":
                         career_recommendations = recommend_career_roles(extracted_skills)
 
                         for recommendation in career_recommendations:
-                          st.subheader(recommendation["role"])
 
-                        st.metric(
-                            "Skill Match",
-                             f'{recommendation["match_percentage"]}%'
+                         st.subheader(recommendation["role"])
+
+                         st.metric(
+                           "Skill Match",
+                            f'{recommendation["match_percentage"]}%'
                         )
 
-                        st.write("**Matched Skills:**")
-                        st.write(", ".join(recommendation["matched_skills"]) or "None")
+                         st.write("**Matched Skills:**")
+                         st.write(", ".join(recommendation["matched_skills"]) or "None")
 
-                        st.write("**Skills to Develop:**")
-                        st.write(", ".join(recommendation["missing_skills"]) or "None")
+                         st.write("**Skills to Develop:**")
+                         st.write(", ".join(recommendation["missing_skills"]) or "None")
 
 
                         quality_results = analyze_resume_quality(resume_text)
@@ -449,20 +454,23 @@ if selected_page == "Resume Analysis":
                         # =================================
                         # SAVE ANALYSIS TO DATABASE
                         # =================================
+                        if not st.session_state.get("analysis_saved", False):
 
-                        save_analysis(
-                            resume_name=uploaded_file.name,
-                            ats_score=ats_results["ats_score"],
-                            similarity_score=ats_results["similarity_score"],
-                            matched_skills=matched,
-                            missing_skills=missing
-                        )
+                          save_analysis(
+                           resume_name=uploaded_file.name,
+                           ats_score=ats_results["ats_score"],
+                           similarity_score=ats_results["similarity_score"],
+                           matched_skills=matched,
+                           missing_skills=missing
+                          )
+
+                        st.session_state.analysis_saved = True
 
                         show_message_card(
-                            "Analysis results saved successfully!",
-                            "success"
+                         "Analysis results saved successfully!",
+                           "success"
                         )
-
+                        
                         # =================================
                         # RESUME ANALYZER DASHBOARD
                         # =================================
